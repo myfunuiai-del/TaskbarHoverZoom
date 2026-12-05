@@ -20,6 +20,7 @@ class Config {
     public bool ShowGlow = true;
     public bool ShowReflection = true;
     public float ZoomScale = 1.38f;
+    public int AnimSpeed = 14;
     public int GlowAlpha = 145;
     public int CornerRadius = 10;
     public Color GlowColor = Color.FromArgb(165, 215, 255);
@@ -41,6 +42,7 @@ class Config {
                 "ShowGlow=" + ShowGlow,
                 "ShowReflection=" + ShowReflection,
                 "ZoomScale=" + ZoomScale.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                "AnimSpeed=" + AnimSpeed,
                 "GlowAlpha=" + GlowAlpha,
                 "CornerRadius=" + CornerRadius,
                 "GlowColor=" + GlowColor.ToArgb()
@@ -61,6 +63,7 @@ class Config {
                 else if (k == "ShowGlow") bool.TryParse(v, out ShowGlow);
                 else if (k == "ShowReflection") bool.TryParse(v, out ShowReflection);
                 else if (k == "ZoomScale") float.TryParse(v, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out ZoomScale);
+                else if (k == "AnimSpeed") int.TryParse(v, out AnimSpeed);
                 else if (k == "GlowAlpha") int.TryParse(v, out GlowAlpha);
                 else if (k == "CornerRadius") int.TryParse(v, out CornerRadius);
                 else if (k == "GlowColor") { int argb; if (int.TryParse(v, out argb)) GlowColor = Color.FromArgb(argb); }
@@ -77,7 +80,7 @@ class SettingsForm : Form {
         _cfg = cfg;
         Text = "TaskbarHoverZoom Settings";
         AutoScaleMode = AutoScaleMode.None;
-        ClientSize = new System.Drawing.Size(350, 473);
+        ClientSize = new System.Drawing.Size(350, 529);
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
         StartPosition = FormStartPosition.CenterScreen;
@@ -94,6 +97,7 @@ class SettingsForm : Form {
 
         y += 6;
         AddSlider("Zoom Scale", 115, 170, (int)(_cfg.ZoomScale * 100), ref y, v => (v / 100f).ToString("0.00") + "x", v => { _cfg.ZoomScale = v / 100f; _cfg.Save(); });
+        AddSlider("Animation Speed", 6, 30, _cfg.AnimSpeed, ref y, v => v.ToString(), v => { _cfg.AnimSpeed = v; _cfg.Save(); });
         AddSlider("Glow Intensity", 0, 255, _cfg.GlowAlpha, ref y, v => v.ToString(), v => { _cfg.GlowAlpha = v; _cfg.Save(); });
         AddSlider("Corner Radius", 0, 20, _cfg.CornerRadius, ref y, v => v + " px", v => { _cfg.CornerRadius = v; _cfg.Save(); });
 
@@ -285,9 +289,9 @@ class OverlayForm : Form {
                             var cm = new ColorMatrix { Matrix33 = alpha };
                             using (var ia = new ImageAttributes()) {
                                 ia.SetColorMatrix(cm, ColorMatrixFlag.Default, ColorAdjustType.Bitmap);
-                                // Sample from bottom of icon upward (mirrored)
+                                // Sample from bottom of icon upward (mirrored), shifted 12px higher
                                 float sy = it.Bmp.Height - (s + 1) * srcBandH;
-                                var dstR = new Rectangle(localRect.X, localRect.Bottom + 1 + (int)(s * dstBandH), localRect.Width, (int)Math.Ceiling(dstBandH));
+                                var dstR = new Rectangle(localRect.X, localRect.Bottom - 11 + (int)(s * dstBandH), localRect.Width, (int)Math.Ceiling(dstBandH));
                                 g.DrawImage(it.Bmp, dstR, 0, sy + srcBandH, it.Bmp.Width, -srcBandH, GraphicsUnit.Pixel, ia);
                             }
                         }
@@ -618,7 +622,8 @@ class Program {
             return;
         }
 
-        // Snappy zoom-in for hovered center icon; smooth S-curve for zoom-out & neighbors
+        // Smooth 60fps spring using user-configured Animation Speed
+        float baseOmega = Math.Max(6f, Math.Min(30f, (float)_cfg.AnimSpeed));
         bool anyChanged = false;
         var toRemove = new List<Rectangle>();
 
@@ -626,7 +631,7 @@ class Program {
             var it = kv.Value;
             float diff = it.Current - it.Target;
             if (Math.Abs(diff) > 0.0015f || Math.Abs(it.Velocity) > 0.005f) {
-                float omega = (it.Target >= 0.99f && it.Current < it.Target) ? SPRING_IN_CENTER : SPRING_SMOOTH;
+                float omega = (it.Target >= 0.99f && it.Current < it.Target) ? baseOmega * 1.15f : baseOmega;
                 float expTerm = (float)Math.Exp(-omega * dt);
                 float temp = (it.Velocity + omega * diff) * dt;
                 it.Velocity = (it.Velocity - omega * temp) * expTerm;
