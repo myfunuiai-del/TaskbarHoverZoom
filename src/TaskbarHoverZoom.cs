@@ -415,7 +415,7 @@ class Program {
             }
 
             _frameSw.Start();
-            _timer = new System.Windows.Forms.Timer { Interval = 80 };
+            _timer = new System.Windows.Forms.Timer { Interval = 25 };
             _timer.Tick += (s, e) => Tick();
             _timer.Start();
             Application.Run();
@@ -434,7 +434,7 @@ class Program {
             if (_timer != null) _timer.Interval = 8; // 120fps
         } else {
             timeEndPeriod(1);
-            if (_timer != null) _timer.Interval = 80;
+            if (_timer != null) _timer.Interval = 25; // fast idle detection, ~0% CPU
         }
     }
 
@@ -611,7 +611,8 @@ class Program {
 
                         foreach (var kv in desired) {
                             if (!_tracked.ContainsKey(kv.Key)) {
-                                _tracked[kv.Key] = new TrackedIcon { Bmp = CaptureRect(kv.Key), OrigRect = kv.Key, Current = 0f, Target = kv.Value };
+                                float initCur = (kv.Key == centerRect) ? 0.20f : 0f;
+                                _tracked[kv.Key] = new TrackedIcon { Bmp = CaptureRect(kv.Key), OrigRect = kv.Key, Current = initCur, Target = kv.Value };
                             }
                         }
 
