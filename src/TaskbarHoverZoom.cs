@@ -18,6 +18,7 @@ class Config {
     public bool DockWave = true;
     public bool ShowBorder = true;
     public bool ShowGlow = true;
+    public bool ShowReflection = true;
     public float ZoomScale = 1.38f;
     public int GlowAlpha = 145;
     public int CornerRadius = 10;
@@ -38,6 +39,7 @@ class Config {
                 "DockWave=" + DockWave,
                 "ShowBorder=" + ShowBorder,
                 "ShowGlow=" + ShowGlow,
+                "ShowReflection=" + ShowReflection,
                 "ZoomScale=" + ZoomScale.ToString(System.Globalization.CultureInfo.InvariantCulture),
                 "GlowAlpha=" + GlowAlpha,
                 "CornerRadius=" + CornerRadius,
@@ -57,6 +59,7 @@ class Config {
                 else if (k == "DockWave") bool.TryParse(v, out DockWave);
                 else if (k == "ShowBorder") bool.TryParse(v, out ShowBorder);
                 else if (k == "ShowGlow") bool.TryParse(v, out ShowGlow);
+                else if (k == "ShowReflection") bool.TryParse(v, out ShowReflection);
                 else if (k == "ZoomScale") float.TryParse(v, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out ZoomScale);
                 else if (k == "GlowAlpha") int.TryParse(v, out GlowAlpha);
                 else if (k == "CornerRadius") int.TryParse(v, out CornerRadius);
@@ -74,7 +77,7 @@ class SettingsForm : Form {
         _cfg = cfg;
         Text = "TaskbarHoverZoom Settings";
         AutoScaleMode = AutoScaleMode.None;
-        ClientSize = new System.Drawing.Size(350, 445);
+        ClientSize = new System.Drawing.Size(350, 473);
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
         StartPosition = FormStartPosition.CenterScreen;
@@ -87,6 +90,7 @@ class SettingsForm : Form {
         AddCheck("Dock Wave (Neighbor Zoom)", _cfg.DockWave, ref y, v => { _cfg.DockWave = v; _cfg.Save(); });
         AddCheck("Show Border", _cfg.ShowBorder, ref y, v => { _cfg.ShowBorder = v; _cfg.Save(); });
         AddCheck("Show Glow Effect", _cfg.ShowGlow, ref y, v => { _cfg.ShowGlow = v; _cfg.Save(); });
+        AddCheck("Show Mirror Reflection", _cfg.ShowReflection, ref y, v => { _cfg.ShowReflection = v; _cfg.Save(); });
 
         y += 6;
         AddSlider("Zoom Scale", 115, 170, (int)(_cfg.ZoomScale * 100), ref y, v => (v / 100f).ToString("0.00") + "x", v => { _cfg.ZoomScale = v / 100f; _cfg.Save(); });
@@ -210,7 +214,7 @@ class OverlayForm : Form {
             minX = Math.Min(minX, x - pad);
             minY = Math.Min(minY, y - pad);
             maxX = Math.Max(maxX, x + w + pad);
-            maxY = Math.Max(maxY, y + h + pad);
+            maxY = Math.Max(maxY, y + h + pad + (cfg.ShowReflection ? 10 : 0));
         }
 
         int totalW = Math.Max(4, maxX - minX);
@@ -266,6 +270,25 @@ class OverlayForm : Form {
                             if (ba > 2) {
                                 using (var pen = new Pen(Color.FromArgb(ba, cfg.GlowColor.R, cfg.GlowColor.G, cfg.GlowColor.B), p > 0.5f ? 1.3f : 1.0f))
                                     g.DrawRectangle(pen, localRect);
+                            }
+                        }
+                    }
+
+                    if (cfg.ShowReflection && p > 0.15f) {
+                        int refH = Math.Max(4, (int)Math.Round(10f * p));
+                        int strips = 5;
+                        float srcBandH = (it.Bmp.Height * 0.28f) / strips;
+                        float dstBandH = (float)refH / strips;
+                        for (int s = 0; s < strips; s++) {
+                            float alpha = 0.30f * p * (1f - (float)s / strips);
+                            if (alpha <= 0.01f) continue;
+                            var cm = new ColorMatrix { Matrix33 = alpha };
+                            using (var ia = new ImageAttributes()) {
+                                ia.SetColorMatrix(cm, ColorMatrixFlag.Default, ColorAdjustType.Bitmap);
+                                // Sample from bottom of icon upward (mirrored)
+                                float sy = it.Bmp.Height - (s + 1) * srcBandH;
+                                var dstR = new Rectangle(localRect.X, localRect.Bottom + 1 + (int)(s * dstBandH), localRect.Width, (int)Math.Ceiling(dstBandH));
+                                g.DrawImage(it.Bmp, dstR, 0, sy + srcBandH, it.Bmp.Width, -srcBandH, GraphicsUnit.Pixel, ia);
                             }
                         }
                     }
@@ -328,6 +351,9 @@ class Program {
     static Dictionary<Rectangle, TrackedIcon> _tracked = new Dictionary<Rectangle, TrackedIcon>();
     static Dictionary<Rectangle, float> _lastDesired = new Dictionary<Rectangle, float>();
     static Rectangle _activeHitRect = Rectangle.Empty;
+    static Rectangle _activeCenterRect = Rectangle.Empty;
+    static Rectangle _leftNeighborRect = Rectangle.Empty;
+    static Rectangle _rightNeighborRect = Rectangle.Empty;
     static AutomationElement _activeEl = null;
     static LowLevelMouseProc _mouseProc;
     static IntPtr _mouseHook = IntPtr.Zero;
@@ -445,6 +471,17 @@ class Program {
         _tracked.Clear();
     }
 
+    static void UpdateDynamicWaveTargets(System.Drawing.Point pos) {
+        if (!_cfg.DockWave || _activeHitRect.IsEmpty || _activeCenterRect.IsEmpty) return;
+        float centerX = _activeCenterRect.X + _activeCenterRect.Width / 2f;
+        float halfW = Math.Max(10f, _activeHitRect.Width / 2f);
+        float nx = Math.Max(-1f, Math.Min(1f, (pos.X - centerX) / halfW));
+        if (!_leftNeighborRect.IsEmpty && _lastDesired.ContainsKey(_leftNeighborRect))
+            _lastDesired[_leftNeighborRect] = NEIGHBOR_TARGET - 0.16f * nx;
+        if (!_rightNeighborRect.IsEmpty && _lastDesired.ContainsKey(_rightNeighborRect))
+            _lastDesired[_rightNeighborRect] = NEIGHBOR_TARGET + 0.16f * nx;
+    }
+
     static void Tick() {
         float dt = (float)_frameSw.Elapsed.TotalSeconds;
         _frameSw.Restart();
@@ -462,13 +499,17 @@ class Program {
 
         if (!onTaskbar) {
             _activeHitRect = Rectangle.Empty;
+            _activeCenterRect = Rectangle.Empty;
+            _leftNeighborRect = Rectangle.Empty;
+            _rightNeighborRect = Rectangle.Empty;
             _activeEl = null;
             _lastDesired.Clear();
             _missFrames = 0;
             foreach (var kv in _tracked) kv.Value.Target = 0f;
         } else if (inZoomedHit) {
-            // Mouse is still strictly inside the hovered/zoomed icon -> keep exact targets without calling UIA!
+            // Mouse is still inside the hovered/zoomed icon -> update neighbor wave dynamically by cursor X!
             _missFrames = 0;
+            UpdateDynamicWaveTargets(pos);
             foreach (var kv in _tracked) kv.Value.Target = _lastDesired.ContainsKey(kv.Key) ? _lastDesired[kv.Key] : 0f;
         } else {
             bool found = false;
@@ -490,6 +531,10 @@ class Program {
                         int extraTop = (int)Math.Ceiling(centerRect.Height * (_cfg.ZoomScale - 1.0f)) + 8;
                         _activeHitRect = new Rectangle((int)rawR.X - extraX, (int)rawR.Y - extraTop, (int)rawR.Width + extraX * 2, (int)rawR.Height + extraTop);
 
+                        _activeCenterRect = centerRect;
+                        _leftNeighborRect = Rectangle.Empty;
+                        _rightNeighborRect = Rectangle.Empty;
+
                         var desired = new Dictionary<Rectangle, float>();
                         desired[centerRect] = 1.0f;
 
@@ -497,14 +542,18 @@ class Program {
                             try {
                                 var prev = TreeWalker.ControlViewWalker.GetPreviousSibling(el);
                                 Rectangle pr;
-                                if (TryGetButtonRect(prev, out pr) && Math.Abs(pr.Y - centerRect.Y) < 10 && Math.Abs(pr.Right - centerRect.Left) < 30)
+                                if (TryGetButtonRect(prev, out pr) && Math.Abs(pr.Y - centerRect.Y) < 10 && Math.Abs(pr.Right - centerRect.Left) < 30) {
+                                    _leftNeighborRect = pr;
                                     desired[pr] = NEIGHBOR_TARGET;
+                                }
                             } catch { }
                             try {
                                 var next = TreeWalker.ControlViewWalker.GetNextSibling(el);
                                 Rectangle nr;
-                                if (TryGetButtonRect(next, out nr) && Math.Abs(nr.Y - centerRect.Y) < 10 && Math.Abs(nr.Left - centerRect.Right) < 30)
+                                if (TryGetButtonRect(next, out nr) && Math.Abs(nr.Y - centerRect.Y) < 10 && Math.Abs(nr.Left - centerRect.Right) < 30) {
+                                    _rightNeighborRect = nr;
                                     desired[nr] = NEIGHBOR_TARGET;
+                                }
                             } catch { }
                         }
 
@@ -522,7 +571,8 @@ class Program {
                         }
 
                         _lastDesired = desired;
-                        foreach (var kv in _tracked) kv.Value.Target = desired.ContainsKey(kv.Key) ? desired[kv.Key] : 0f;
+                        UpdateDynamicWaveTargets(pos);
+                        foreach (var kv in _tracked) kv.Value.Target = _lastDesired.ContainsKey(kv.Key) ? _lastDesired[kv.Key] : 0f;
                     }
                 } catch { }
             }
@@ -531,6 +581,9 @@ class Program {
                 _missFrames++;
                 if (_missFrames >= 3) {
                     _activeHitRect = Rectangle.Empty;
+                    _activeCenterRect = Rectangle.Empty;
+                    _leftNeighborRect = Rectangle.Empty;
+                    _rightNeighborRect = Rectangle.Empty;
                     _activeEl = null;
                     _lastDesired.Clear();
                     foreach (var kv in _tracked) kv.Value.Target = 0f;
