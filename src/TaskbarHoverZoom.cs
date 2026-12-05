@@ -354,6 +354,8 @@ class Program {
     static Rectangle _activeCenterRect = Rectangle.Empty;
     static Rectangle _leftNeighborRect = Rectangle.Empty;
     static Rectangle _rightNeighborRect = Rectangle.Empty;
+    static Rectangle _outerLeftRect = Rectangle.Empty;
+    static Rectangle _outerRightRect = Rectangle.Empty;
     static AutomationElement _activeEl = null;
     static LowLevelMouseProc _mouseProc;
     static IntPtr _mouseHook = IntPtr.Zero;
@@ -476,10 +478,23 @@ class Program {
         float centerX = _activeCenterRect.X + _activeCenterRect.Width / 2f;
         float halfW = Math.Max(10f, _activeHitRect.Width / 2f);
         float nx = Math.Max(-1f, Math.Min(1f, (pos.X - centerX) / halfW));
+
+        float leftT = nx <= 0f
+            ? NEIGHBOR_TARGET + (-nx) * (0.90f - NEIGHBOR_TARGET)
+            : NEIGHBOR_TARGET - nx * (NEIGHBOR_TARGET - 0.10f);
+        float rightT = nx >= 0f
+            ? NEIGHBOR_TARGET + nx * (0.90f - NEIGHBOR_TARGET)
+            : NEIGHBOR_TARGET - (-nx) * (NEIGHBOR_TARGET - 0.10f);
+
         if (!_leftNeighborRect.IsEmpty && _lastDesired.ContainsKey(_leftNeighborRect))
-            _lastDesired[_leftNeighborRect] = NEIGHBOR_TARGET - 0.16f * nx;
+            _lastDesired[_leftNeighborRect] = leftT;
         if (!_rightNeighborRect.IsEmpty && _lastDesired.ContainsKey(_rightNeighborRect))
-            _lastDesired[_rightNeighborRect] = NEIGHBOR_TARGET + 0.16f * nx;
+            _lastDesired[_rightNeighborRect] = rightT;
+
+        if (!_outerLeftRect.IsEmpty && _lastDesired.ContainsKey(_outerLeftRect))
+            _lastDesired[_outerLeftRect] = leftT >= 0.70f ? ((leftT - 0.70f) / 0.20f) * 0.18f : 0f;
+        if (!_outerRightRect.IsEmpty && _lastDesired.ContainsKey(_outerRightRect))
+            _lastDesired[_outerRightRect] = rightT >= 0.70f ? ((rightT - 0.70f) / 0.20f) * 0.18f : 0f;
     }
 
     static void Tick() {
@@ -534,6 +549,8 @@ class Program {
                         _activeCenterRect = centerRect;
                         _leftNeighborRect = Rectangle.Empty;
                         _rightNeighborRect = Rectangle.Empty;
+                        _outerLeftRect = Rectangle.Empty;
+                        _outerRightRect = Rectangle.Empty;
 
                         var desired = new Dictionary<Rectangle, float>();
                         desired[centerRect] = 1.0f;
@@ -545,6 +562,12 @@ class Program {
                                 if (TryGetButtonRect(prev, out pr) && Math.Abs(pr.Y - centerRect.Y) < 10 && Math.Abs(pr.Right - centerRect.Left) < 30) {
                                     _leftNeighborRect = pr;
                                     desired[pr] = NEIGHBOR_TARGET;
+                                    var prev2 = TreeWalker.ControlViewWalker.GetPreviousSibling(prev);
+                                    Rectangle pr2;
+                                    if (TryGetButtonRect(prev2, out pr2) && Math.Abs(pr2.Y - pr.Y) < 10 && Math.Abs(pr2.Right - pr.Left) < 30) {
+                                        _outerLeftRect = pr2;
+                                        desired[pr2] = 0f;
+                                    }
                                 }
                             } catch { }
                             try {
@@ -553,6 +576,12 @@ class Program {
                                 if (TryGetButtonRect(next, out nr) && Math.Abs(nr.Y - centerRect.Y) < 10 && Math.Abs(nr.Left - centerRect.Right) < 30) {
                                     _rightNeighborRect = nr;
                                     desired[nr] = NEIGHBOR_TARGET;
+                                    var next2 = TreeWalker.ControlViewWalker.GetNextSibling(next);
+                                    Rectangle nr2;
+                                    if (TryGetButtonRect(next2, out nr2) && Math.Abs(nr2.Y - nr.Y) < 10 && Math.Abs(nr2.Left - nr.Right) < 30) {
+                                        _outerRightRect = nr2;
+                                        desired[nr2] = 0f;
+                                    }
                                 }
                             } catch { }
                         }
