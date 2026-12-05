@@ -49,6 +49,19 @@ Combine **TaskbarX + TranslucentTB + TaskbarHoverZoom** for a super clean, light
 
 ---
 
+## 🔄 Lightweight Alternative To
+
+Looking for macOS Dock-style icon magnification without replacing your Windows taskbar or running heavy background suites? **TaskbarHoverZoom** is a 60 KB, 0% idle CPU alternative to:
+
+- **MyDockFinder** *(paid / heavy RAM & GPU usage)*
+- **Winstep Nexus Dock** *(replaces native taskbar)*
+- **RocketDock** *(discontinued / outdated)*
+- **ObjectDock** *(heavy & paid)*
+
+Unlike full dock replacements, **TaskbarHoverZoom** keeps your native Windows 10/11 taskbar, Start menu, and System Tray intact.
+
+---
+
 ## 🛠️ Build From Source
 
 No Visual Studio required! Just run `build.bat` on any Windows 10/11 PC (uses the built-in `.NET Framework 4.0` C# compiler):
