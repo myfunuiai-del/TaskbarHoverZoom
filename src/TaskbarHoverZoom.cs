@@ -156,7 +156,11 @@ class TrackedIcon {
     public Rectangle OrigRect;
     public float Current;  // 0.0 (normal) -> 1.0 (full zoom)
     public float Velocity; // spring velocity for silky S-curve ease-in-out
-    public float Target;   // 0.0, 0.28 (neighbor), or 1.0 (center)
+    public float Target;   // 0.0, neighbor, or 1.0 (center)
+    public float OffsetX;
+    public float OffsetY;
+    public float TargetOffsetX;
+    public float TargetOffsetY;
 }
 
 class OverlayForm : Form {
@@ -211,8 +215,8 @@ class OverlayForm : Form {
             int w = (int)Math.Round(it.OrigRect.Width * scale);
             int h = (int)Math.Round(it.OrigRect.Height * scale);
             int lift = (int)Math.Round(5.0f * p);
-            int x = it.OrigRect.X + (it.OrigRect.Width - w) / 2;
-            int y = it.OrigRect.Y + it.OrigRect.Height - h - lift;
+            int x = it.OrigRect.X + (it.OrigRect.Width - w) / 2 + (int)Math.Round(it.OffsetX * p);
+            int y = it.OrigRect.Y + it.OrigRect.Height - h - lift + (int)Math.Round(it.OffsetY * p);
             drawRects[i] = new Rectangle(x, y, w, h);
 
             minX = Math.Min(minX, x - pad);
@@ -499,6 +503,20 @@ class Program {
             _lastDesired[_outerLeftRect] = nx <= -0.70f ? 0.20f : 0f;
         if (!_outerRightRect.IsEmpty && _lastDesired.ContainsKey(_outerRightRect))
             _lastDesired[_outerRightRect] = nx >= 0.70f ? 0.20f : 0f;
+
+        // Subtle bounded magnetic follow (±4.5px X, ±3px Y) on the hovered center icon
+        float centerY = _activeCenterRect.Y + _activeCenterRect.Height / 2f;
+        float halfH = Math.Max(10f, _activeHitRect.Height / 2f);
+        float ny = Math.Max(-1f, Math.Min(1f, (pos.Y - centerY) / halfH));
+        foreach (var kv in _tracked) {
+            if (kv.Key == _activeCenterRect) {
+                kv.Value.TargetOffsetX = nx * 4.5f;
+                kv.Value.TargetOffsetY = ny * 3.0f;
+            } else {
+                kv.Value.TargetOffsetX = 0f;
+                kv.Value.TargetOffsetY = 0f;
+            }
+        }
     }
 
     static void Tick() {
@@ -644,6 +662,14 @@ class Program {
             }
             if (it.Target == 0f && it.Current < 0.008f && Math.Abs(it.Velocity) < 0.05f) {
                 toRemove.Add(kv.Key);
+                anyChanged = true;
+            }
+            float oxDiff = it.TargetOffsetX - it.OffsetX;
+            float oyDiff = it.TargetOffsetY - it.OffsetY;
+            if (Math.Abs(oxDiff) > 0.05f || Math.Abs(oyDiff) > 0.05f) {
+                float oAlpha = 1f - (float)Math.Exp(-14f * dt);
+                it.OffsetX += oxDiff * oAlpha;
+                it.OffsetY += oyDiff * oAlpha;
                 anyChanged = true;
             }
         }
