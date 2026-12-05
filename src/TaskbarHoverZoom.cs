@@ -660,7 +660,7 @@ class Program {
                 it.Current = it.Target;
                 it.Velocity = 0f;
             }
-            if (it.Target == 0f && it.Current < 0.008f && Math.Abs(it.Velocity) < 0.05f) {
+            if (!_lastDesired.ContainsKey(kv.Key) && it.Target == 0f && it.Current < 0.008f && Math.Abs(it.Velocity) < 0.05f) {
                 toRemove.Add(kv.Key);
                 anyChanged = true;
             }
