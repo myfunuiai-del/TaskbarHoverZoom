@@ -367,7 +367,7 @@ class Program {
     static Stopwatch _frameSw = new Stopwatch();
     const int PAD = 14;
     const float NEIGHBOR_TARGET = 0.28f;
-    const float SPRING_IN_CENTER = 28.0f; // snappy zoom-in for hovered icon
+    const float SPRING_IN_CENTER = 15.5f; // smooth & responsive zoom-in without abrupt pop
     const float SPRING_SMOOTH = 12.5f;    // smooth curve for zoom-out & neighbors
 
     [STAThread]
@@ -586,17 +586,10 @@ class Program {
                             } catch { }
                         }
 
-                        bool needCapture = false;
-                        foreach (var kv in desired) if (!_tracked.ContainsKey(kv.Key)) { needCapture = true; break; }
-                        if (needCapture) {
-                            bool wasVis = _overlay.Visible;
-                            if (wasVis) _overlay.Visible = false;
-                            foreach (var kv in desired) {
-                                if (!_tracked.ContainsKey(kv.Key)) {
-                                    _tracked[kv.Key] = new TrackedIcon { Bmp = CaptureRect(kv.Key), OrigRect = kv.Key, Current = 0f, Target = kv.Value };
-                                }
+                        foreach (var kv in desired) {
+                            if (!_tracked.ContainsKey(kv.Key)) {
+                                _tracked[kv.Key] = new TrackedIcon { Bmp = CaptureRect(kv.Key), OrigRect = kv.Key, Current = 0f, Target = kv.Value };
                             }
-                            if (wasVis) _overlay.Visible = true;
                         }
 
                         _lastDesired = desired;
