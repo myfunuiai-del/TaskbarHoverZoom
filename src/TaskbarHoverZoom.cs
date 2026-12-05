@@ -501,9 +501,9 @@ class Program {
             _lastDesired[_rightNeighborRect] = rightT;
 
         if (!_outerLeftRect.IsEmpty && _lastDesired.ContainsKey(_outerLeftRect))
-            _lastDesired[_outerLeftRect] = nx <= -0.45f ? 0.35f : 0f;
+            _lastDesired[_outerLeftRect] = leftT * 0.35f;
         if (!_outerRightRect.IsEmpty && _lastDesired.ContainsKey(_outerRightRect))
-            _lastDesired[_outerRightRect] = nx >= 0.45f ? 0.35f : 0f;
+            _lastDesired[_outerRightRect] = rightT * 0.35f;
 
         // Subtle bounded magnetic follow (±4.5px X, ±3px Y) on the hovered center icon
         float centerY = _activeCenterRect.Y + _activeCenterRect.Height / 2f;
