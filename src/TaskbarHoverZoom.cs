@@ -631,7 +631,7 @@ class Program {
             var it = kv.Value;
             float diff = it.Current - it.Target;
             if (Math.Abs(diff) > 0.0015f || Math.Abs(it.Velocity) > 0.005f) {
-                float omega = (it.Target >= 0.99f && it.Current < it.Target) ? baseOmega * 1.15f : baseOmega;
+                float omega = baseOmega;
                 float expTerm = (float)Math.Exp(-omega * dt);
                 float temp = (it.Velocity + omega * diff) * dt;
                 it.Velocity = (it.Velocity - omega * temp) * expTerm;
