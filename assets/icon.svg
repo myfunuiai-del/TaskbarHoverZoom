@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="256" height="256">
+  <defs>
+    <linearGradient id="ic3Bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1c222e"/>
+      <stop offset="100%" stop-color="#0e1118"/>
+    </linearGradient>
+    <linearGradient id="ic3Center" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#34d399"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+    <radialGradient id="ic3Glow" cx="50%" cy="48%" r="45%">
+      <stop offset="0%" stop-color="#34d399" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#34d399" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="4" y="4" width="192" height="192" rx="44" fill="url(#ic3Bg)" stroke="#334155" stroke-width="3"/>
+  <circle cx="100" cy="96" r="72" fill="url(#ic3Glow)"/>
+  <rect x="22" y="140" width="156" height="20" rx="10" fill="#ffffff" fill-opacity="0.09"/>
+  <rect x="28" y="114" width="20" height="20" rx="6" fill="#64748b" fill-opacity="0.65"/>
+  <rect x="52" y="100" width="26" height="26" rx="7" fill="#94a3b8" fill-opacity="0.85"/>
+  <rect x="81" y="62" width="38" height="60" rx="12" fill="url(#ic3Center)" stroke="#a7f3d0" stroke-width="2.5"/>
+  <rect x="123" y="100" width="26" height="26" rx="7" fill="#94a3b8" fill-opacity="0.85"/>
+  <rect x="153" y="114" width="20" height="20" rx="6" fill="#64748b" fill-opacity="0.65"/>
+  <circle cx="100" cy="150" r="4" fill="#34d399"/>
+</svg>
