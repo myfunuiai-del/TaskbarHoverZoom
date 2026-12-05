@@ -1,11 +1,11 @@
 <div align="center">
   <img src="assets/icon_256.png" width="96" height="96" alt="TaskbarHoverZoom Icon" />
   <h1>TaskbarHoverZoom</h1>
-  <p><strong>macOS-style 60fps Dock Wave magnification, radial glow &amp; glass border for your native Windows taskbar — in a single 60 KB portable app.</strong></p>
+  <p><strong>macOS-style 120fps Dock Wave magnification, mirror reflection, radial glow &amp; glass border for your native Windows taskbar — in a single ~63 KB portable app.</strong></p>
 
   <p>
     <img src="https://img.shields.io/badge/Platform-Windows%2010%20%2F%2011-0078D6?style=for-the-badge&logo=windows" alt="Windows 10/11" />
-    <img src="https://img.shields.io/badge/Size-~60%20KB-34d399?style=for-the-badge" alt="60 KB" />
+    <img src="https://img.shields.io/badge/Size-~63%20KB-34d399?style=for-the-badge" alt="63 KB" />
     <img src="https://img.shields.io/badge/Idle%20CPU-0%25-38bdf8?style=for-the-badge" alt="0% Idle CPU" />
     <img src="https://img.shields.io/badge/License-MIT-a78bfa?style=for-the-badge" alt="MIT License" />
   </p>
@@ -20,10 +20,12 @@
 **TaskbarHoverZoom** brings the signature **macOS Dock magnification & wave effect** directly to your **existing Windows taskbar** — without replacing Explorer, without heavy dock apps, and without breaking your current taskbar setup.
 
 ### Key Features
-- **⚡ 60fps macOS Dock Wave:** Snappy zoom-in on the hovered icon + smooth critically-damped spring zoom-out and subtle neighbor wave magnification.
-- **✨ Per-Pixel Radial Glow & Glass Border:** Customizable glow color, intensity, corner radius, and border toggle.
+- **⚡ 120fps 2-Tier Proximity Dock Wave:** Smooth critically-damped spring zoom-in & zoom-out, dynamically scaling 1st neighbors (up to 90% at edge) and 2nd neighbors (28% of 1st neighbor).
+- **🧲 Magnetic Cursor-Follow:** Subtle bounded cursor-follow parallax on the hovered icon.
+- **🪞 Subtle Mirror Reflection:** Glass-style fade-out reflection underneath zoomed icons (with Settings toggle).
+- **✨ Per-Pixel Radial Glow & Glass Border:** Customizable glow color, intensity, corner radius, animation speed, and border toggle.
 - **🖱️ Upper-Click & Hysteresis Support:** Even when an icon zooms above the taskbar edge, clicking the upper zoomed area still opens/switches the app seamlessly.
-- **🪶 Ultra-Lightweight (~60 KB, 0% Idle CPU):** Adaptive tick rate automatically sleeps at 0% CPU when your mouse leaves the taskbar, and switches to true 60fps (`timeBeginPeriod(1)`) only while hovering.
+- **🪶 Ultra-Lightweight (~63 KB, 0% Idle CPU):** Adaptive tick rate automatically sleeps at 0% CPU when your mouse leaves the taskbar, and switches to 120fps (`timeBeginPeriod(1)`) only while hovering.
 - **🎛️ Built-in Dark Settings GUI & System Tray:** Control every visual setting live, with persistent config (`%AppData%\TaskbarHoverZoom\settings.ini`) and optional **Run at Windows Startup**.
 - **🔒 Safe & Portable:** Single `.exe`, zero external dependencies (uses built-in Windows `.NET Framework 4.0`), single-instance lock, DPI-aware, no DLL injection.
 
