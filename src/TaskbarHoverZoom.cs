@@ -231,7 +231,8 @@ class OverlayForm : Form {
         using (var canvas = new Bitmap(totalW, totalH, PixelFormat.Format32bppPArgb)) {
             using (var g = Graphics.FromImage(canvas)) {
                 g.SmoothingMode = SmoothingMode.AntiAlias;
-                g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                g.InterpolationMode = InterpolationMode.Bilinear;
+                g.CompositingQuality = CompositingQuality.HighSpeed;
                 g.Clear(Color.Transparent);
 
                 for (int i = 0; i < items.Count; i++) {
@@ -284,7 +285,7 @@ class OverlayForm : Form {
 
                     if (cfg.ShowReflection && p > 0.15f) {
                         int refH = Math.Max(4, (int)Math.Round(10f * p));
-                        int strips = 5;
+                        int strips = 2;
                         float srcBandH = (it.Bmp.Height * 0.28f) / strips;
                         float dstBandH = (float)refH / strips;
                         for (int s = 0; s < strips; s++) {
@@ -430,7 +431,7 @@ class Program {
         _highResActive = enable;
         if (enable) {
             timeBeginPeriod(1);
-            if (_timer != null) _timer.Interval = 15;
+            if (_timer != null) _timer.Interval = 8; // 120fps
         } else {
             timeEndPeriod(1);
             if (_timer != null) _timer.Interval = 80;
