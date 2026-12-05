@@ -496,9 +496,9 @@ class Program {
             _lastDesired[_rightNeighborRect] = rightT;
 
         if (!_outerLeftRect.IsEmpty && _lastDesired.ContainsKey(_outerLeftRect))
-            _lastDesired[_outerLeftRect] = leftT >= 0.70f ? ((leftT - 0.70f) / 0.20f) * 0.18f : 0f;
+            _lastDesired[_outerLeftRect] = nx <= -0.70f ? 0.20f : 0f;
         if (!_outerRightRect.IsEmpty && _lastDesired.ContainsKey(_outerRightRect))
-            _lastDesired[_outerRightRect] = rightT >= 0.70f ? ((rightT - 0.70f) / 0.20f) * 0.18f : 0f;
+            _lastDesired[_outerRightRect] = nx >= 0.70f ? 0.20f : 0f;
     }
 
     static void Tick() {
